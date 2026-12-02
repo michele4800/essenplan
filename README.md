@@ -29,17 +29,16 @@ Website (GitHub Pages) ──liest live──► Supabase-Tabelle „essenplan�
 | `supabase/functions/essenplan/index.ts` | Edge Function: Zugangscode, Speichern, KI-Umplanung |
 | `test/` | `node --test test/pruefung.test.mjs` prüft die Aufbrauch-Rechnung und den Startplan |
 
-## Einrichtung (einmal)
+## Einrichtung
 
-Alles im Supabase-Projekt **Essenplan Lydia**:
+Supabase-Projekt **Essenplan Lydia** (`ionximnxhtybquyemwng`, eu-west-1):
 
-1. **Tabelle anlegen:** SQL Editor → Inhalt von `supabase/schema.sql` einfügen → *Run*.
-2. **Schlüssel hinterlegen:** Edge Functions → Secrets → zwei Einträge:
-   - `ANTHROPIC_API_KEY` – dein Schlüssel von console.anthropic.com
-   - `ESSENPLAN_CODE` – ein Zugangscode, den ihr euch ausdenkt
-3. **Funktion anlegen:** Edge Functions → *Deploy a new function* → *Via Editor* → Name `essenplan` →
-   Inhalt von `supabase/functions/essenplan/index.ts` einfügen → *Deploy*.
-4. **Website verbinden:** In `konfig.js` die Projekt-URL und den `anon public`-Schlüssel eintragen
-   (Project Settings → API).
+1. ✅ **Tabelle:** `supabase/schema.sql` im SQL Editor ausgeführt.
+2. ✅ **Funktion:** `essenplan` deployt (Edge Functions → *Deploy a new function* → *Via Editor*).
+   Nach Änderungen an `index.ts` dort den neuen Inhalt einfügen und erneut deployen.
+3. ✅ **Website verbunden:** Projekt-URL und Publishable Key stehen in `konfig.js`.
+4. **Schlüssel hinterlegen** (macht Michele selbst): Edge Functions → Secrets → zwei Einträge:
+   - `ANTHROPIC_API_KEY` – Schlüssel von console.anthropic.com
+   - `ESSENPLAN_CODE` – der Zugangscode für Lydia und Michele
 
 Jeder KI-Wunsch kostet etwa 5 bis 15 Cent (Claude Opus 5.5).

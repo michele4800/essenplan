@@ -15,6 +15,10 @@ alter table public.essenplan enable row level security;
 drop policy if exists "essenplan lesen" on public.essenplan;
 create policy "essenplan lesen" on public.essenplan for select to anon, authenticated using (true);
 
+-- Neue Supabase-Projekte vergeben keine Tabellenrechte mehr automatisch
+grant select on public.essenplan to anon, authenticated;
+grant select, insert, update on public.essenplan to service_role;
+
 -- Live-Aktualisierung bei beiden Handys/Rechnern
 do $$
 begin
