@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Essenplan</title>
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--text:#1f1e1c;--muted:#6b6a65;--line:#e4e2da;--ok:#3B6D11;--bad:#A32D2D;--accent:#185FA5;--field:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#1a1a19;--card:#242423;--text:#ecebe6;--muted:#a3a29c;--line:#3a3a38;--ok:#97C459;--bad:#F09595;--accent:#85B7EB;--field:#1f1f1e}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+main{max-width:1100px;margin:0 auto;padding:2rem 1.25rem 3rem}
+h1{font-size:28px;font-weight:600;margin:0 0 .25rem}
+.sub{color:var(--muted);margin:0 0 1rem}
+.status{font-size:13px;color:var(--muted);margin-bottom:1rem}
+.status b{font-weight:500}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1rem 1.25rem;margin-bottom:1.5rem}
+.panel h2{font-size:16px;font-weight:600;margin:0 0 .5rem}
+textarea,input[type=password]{width:100%;font:inherit;color:var(--text);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:.6rem .75rem}
+textarea{min-height:70px;resize:vertical}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:.6rem}
+button{font:inherit;font-size:14px;border-radius:10px;padding:.5rem 1rem;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer}
+button.main{background:var(--text);color:var(--bg);border-color:var(--text)}
+button[aria-busy=true]{opacity:.6;cursor:progress}
+.msg{font-size:14px;margin:.6rem 0 0}
+.msg.bad{color:var(--bad)}.msg.ok{color:var(--ok)}
+.hint{font-size:13px;color:var(--muted)}
+.lg{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--muted);margin-bottom:1rem}
+.wk{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.d{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.1rem 1.25rem;display:flex;flex-direction:column}
+.d h3{margin:0 0 .75rem;font-size:18px;font-weight:600}
+.m{display:grid;grid-template-columns:56px 1fr;gap:8px;font-size:14px;padding:8px 0;border-top:1px solid var(--line)}
+.m b{font-weight:500;color:var(--muted);font-size:12px;padding-top:2px}
+.t[contenteditable]{outline:none;border-radius:6px;padding:0 3px;margin:0 -3px;cursor:text}
+.t[contenteditable]:hover{background:var(--bg)}
+.t[contenteditable]:focus{box-shadow:0 0 0 2px var(--accent)}
+.rest{font-size:12px;color:var(--muted)}
+.k{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;font-weight:500;margin-left:4px;vertical-align:1px}
+.deutsch{background:#FAEEDA;color:#633806}.italienisch{background:#E1F5EE;color:#085041}.andere{background:#F1EFE8;color:#444441}
+.tag{display:inline-block;font-size:12px;padding:3px 10px;border-radius:999px;font-weight:500}
+.d .tag{align-self:flex-start;margin-top:12px}
+.veg{background:#EAF3DE;color:#27500A}.fle{background:#FAECE7;color:#712B13}
+.box{margin-top:2rem;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.1rem 1.25rem}
+.box h2{font-size:18px;font-weight:600;margin:0 0 .5rem}
+.box ul{margin:0;padding-left:1.2rem}.box li{margin:4px 0}
+.shop{margin-top:2rem}
+.shop>h2{font-size:22px;font-weight:600;margin:0 0 .25rem}
+.cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:1rem}
+.cat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1rem 1.25rem}
+.cat h3{font-size:15px;font-weight:600;margin:0 0 .25rem}
+.itm{padding:7px 0;border-top:1px solid var(--line)}
+.itm:first-of-type{border-top:0}
+.itm label{display:flex;gap:8px;align-items:baseline;font-size:14px;cursor:pointer}
+.itm label span{color:var(--muted);font-size:12px;margin-left:auto;white-space:nowrap}
+.itm input:checked+em{text-decoration:line-through;color:var(--muted)}
+.itm em{font-style:normal}
+.use{font-size:12px;color:var(--muted);margin:2px 0 0 24px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+[hidden]{display:none!important}
+@media print{.panel,.status{display:none}body{background:#fff}.d,.box,.cat{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<h1 id="titel">Essenplan</h1>
+<p class="sub" id="untertitel"></p>
+<p class="status" id="status">Lädt …</p>
+
+<section class="panel" id="sperre" hidden>
+  <h2>Zum Ändern freischalten</h2>
+  <p class="hint" style="margin:0 0 .5rem">Ansehen kann jeder mit dem Link. Ändern könnt nur ihr beide mit eurem Zugangscode. Den Code muss man auf jedem Gerät nur einmal eingeben.</p>
+  <form id="codeForm" class="row" style="margin:0">
+    <input type="password" id="code" autocomplete="current-password" placeholder="Zugangscode" style="flex:1;min-width:180px" aria-label="Zugangscode">
+    <button class="main" type="submit">Freischalten</button>
+  </form>
+  <p class="msg bad" id="codeMsg" hidden></p>
+</section>
+
+<section class="panel" id="ki" hidden>
+  <h2>Was soll sich ändern?</h2>
+  <form id="kiForm">
+    <textarea id="wunsch" maxlength="2000" aria-label="Wunsch an die KI" placeholder="Mach am Donnerstag Lasagne statt Käsespätzle"></textarea>
+    <div class="row">
+      <button class="main" type="submit" id="kiBtn">Plan ändern lassen</button>
+      <button type="button" id="undoBtn">Letzte Änderung rückgängig</button>
+      <span class="hint" style="margin-left:auto">Gerichte kannst du auch direkt anklicken und umschreiben.</span>
+    </div>
+  </form>
+  <p class="msg" id="kiMsg" hidden></p>
+</section>
+
+<div class="lg">
+  <span class="k deutsch" style="margin:0">deutsch</span><span class="k italienisch" style="margin:0">italienisch</span> ·
+  Abendessen <span class="tag veg">ohne Fleisch</span><span class="tag fle">mit Fleisch</span> ·
+  „4 Portionen“ heißt: Der Rest ist am nächsten Tag das Mittagessen.
+</div>
+<div class="wk" id="tage"></div>
+
+<section class="box"><h2>So klappt's ohne Wegwerfen</h2><ul id="tipps"></ul></section>
+
+<section class="shop"><h2>Einkaufsliste für 2 Personen</h2>
+  <p class="sub">Unter jedem Artikel steht, wofür er draufgeht. <b id="check"></b></p>
+  <div class="cats" id="cats"></div>
+  <section class="box"><h2>Vorrat – erst nachschauen</h2>
+    <p style="margin:0">Öl, Butter, Mehl, Zucker, Salz, Pfeffer, Gewürze, Gemüsebrühe, Tomatenmark, Knoblauch. Diese Sachen halten lange und gehören nicht zur Aufbrauch-Rechnung.</p>
+  </section>
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script type="module">
+import { KONFIG } from "./konfig.js";
+import { offenePosten } from "./pruefung.js";
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const fmt = (n) => ({ 0.25: "¼", 0.5: "½", 0.75: "¾" })[n] ?? String(n).replace(".", ",");
+
+let plan = null;          // was gerade angezeigt wird
+let wartend = null;       // Live-Änderung, die kommt, während jemand tippt
+let code = localStorage.getItem("essenplan-code") || "";
+let online = false;       // Supabase eingerichtet und erreichbar
+
+function status(text) { $("status").innerHTML = text; }
+
+function render(p) {
+  if (document.activeElement?.classList?.contains("t")) { wartend = p; return; }
+  plan = p; wartend = null;
+  const darf = online && !!code;
+  $("titel").textContent = p.titel;
+  document.title = p.titel;
+  $("untertitel").textContent = p.untertitel;
+
+  const mahl = (t, i, art) => {
+    const m = t[art];
+    return `<div class="m"><b>${art === "mittag" ? "Mittag" : "Abend"}</b><div>` +
+      `<span class="t" data-tag="${i}" data-art="${art}"${darf ? ' contenteditable="plaintext-only" role="textbox" aria-label="' + esc(t.tag + " " + art) + '"' : ""}>${esc(m.text)}</span>` +
+      (m.rest ? ' <span class="rest">(Reste von gestern)</span>' : "") +
+      (m.portionen === 4 && !m.rest ? ' <span class="rest">(4 Portionen)</span>' : "") +
+      (m.rest ? "" : ` <span class="k ${esc(m.kueche)}">${esc(m.kueche)}</span>`) +
+      `</div></div>`;
+  };
+  $("tage").innerHTML = p.tage.map((t, i) =>
+    `<section class="d"><h3>${esc(t.tag)}</h3>${mahl(t, i, "mittag")}${mahl(t, i, "abend")}` +
+    `<span class="tag ${t.fleisch ? "fle" : "veg"}">${t.fleisch ? esc(t.fleisch) : "ohne Fleisch"}</span></section>`).join("");
+
+  $("tipps").innerHTML = p.tipps.map((t) => `<li>${esc(t)}</li>`).join("");
+
+  const fehlt = offenePosten(p);
+  const gruppen = {};
+  p.einkauf.forEach((a, i) => {
+    const summe = a.verwendung.reduce((s, v) => s + v.menge, 0);
+    const ok = Math.abs(summe - a.menge) < 1e-9;
+    (gruppen[a.bereich] ??= []).push(
+      `<div class="itm"><label><input type="checkbox" data-i="${i}"${a.gekauft ? " checked" : ""}><em>${esc(a.artikel)}</em><span>${fmt(a.menge)} ${esc(a.einheit)}</span></label>` +
+      `<div class="use">${a.verwendung.map((v) => esc(v.mahlzeit) + " " + fmt(v.menge)).join(" · ")} ` +
+      `<b class="${ok ? "ok" : "bad"}">${ok ? "✓ leer" : "✗ geht nicht auf"}</b></div></div>`);
+  });
+  $("cats").innerHTML = Object.entries(gruppen).map(([c, items]) => `<div class="cat"><h3>${esc(c)}</h3>${items.join("")}</div>`).join("");
+  $("check").textContent = fehlt.length ? `${fehlt.length} Artikel gehen nicht genau auf.` : `Alle ${p.einkauf.length} Artikel werden genau aufgebraucht.`;
+  $("check").className = fehlt.length ? "bad" : "ok";
+}
+
+function zeigeBereiche() {
+  $("sperre").hidden = !online || !!code;
+  $("ki").hidden = !online || !code;
+}
+
+async function aufrufen(daten) {
+  const r = await fetch(`${KONFIG.url}/functions/v1/${KONFIG.funktion}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: KONFIG.schluessel, Authorization: `Bearer ${KONFIG.schluessel}` },
+    body: JSON.stringify({ code, basis: plan, ...daten }),
+  });
+  const body = await r.json().catch(() => ({ fehler: "Keine Antwort vom Server." }));
+  if (r.status === 401) { localStorage.removeItem("essenplan-code"); code = ""; zeigeBereiche(); render(plan); }
+  if (!r.ok) throw new Error(body.fehler || "Fehler " + r.status);
+  if (body.daten) render(body.daten);
+  return body;
+}
+
+function meldung(el, text, art) { el.textContent = text; el.className = "msg " + (art || ""); el.hidden = !text; }
+
+// Freischalten
+$("codeForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const eingabe = $("code").value.trim();
+  if (!eingabe) return meldung($("codeMsg"), "Gib zuerst den Zugangscode ein.", "bad");
+  code = eingabe;
+  try {
+    await aufrufen({ aktion: "pruefen" });
+    localStorage.setItem("essenplan-code", code);
+    meldung($("codeMsg"), "");
+    zeigeBereiche(); render(plan);
+  } catch (err) { code = ""; meldung($("codeMsg"), err.message, "bad"); }
+});
+$("code").addEventListener("input", () => meldung($("codeMsg"), ""));
+
+// KI-Wunsch
+let laeuft = false;
+$("kiForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (laeuft) return;
+  const wunsch = $("wunsch").value.trim();
+  if (!wunsch) return meldung($("kiMsg"), "Schreib zuerst, was sich ändern soll.", "bad");
+  laeuft = true; $("kiBtn").setAttribute("aria-busy", "true"); $("kiBtn").textContent = "Die KI plant um …";
+  meldung($("kiMsg"), "Das dauert meist 30 bis 60 Sekunden.", "");
+  try {
+    const r = await aufrufen({ aktion: "prompt", text: wunsch });
+    $("wunsch").value = "";
+    meldung($("kiMsg"), r.antwort + (r.fehlt?.length ? " Achtung, das geht noch nicht genau auf: " + r.fehlt.join("; ") : ""), r.fehlt?.length ? "bad" : "ok");
+  } catch (err) { meldung($("kiMsg"), err.message, "bad"); }
+  laeuft = false; $("kiBtn").removeAttribute("aria-busy"); $("kiBtn").textContent = "Plan ändern lassen";
+});
+$("wunsch").addEventListener("input", () => { if ($("kiMsg").classList.contains("bad")) meldung($("kiMsg"), ""); });
+
+$("undoBtn").addEventListener("click", async () => {
+  try { await aufrufen({ aktion: "rueckgaengig" }); meldung($("kiMsg"), "Rückgängig gemacht. Nochmal drücken stellt die Änderung wieder her.", "ok"); }
+  catch (err) { meldung($("kiMsg"), err.message, "bad"); }
+});
+
+// Gericht direkt umschreiben
+$("tage").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.classList.contains("t")) { e.preventDefault(); e.target.blur(); } });
+$("tage").addEventListener("focusout", async (e) => {
+  const el = e.target;
+  if (!el.classList?.contains("t")) return;
+  const { tag, art } = el.dataset;
+  const text = el.textContent.trim();
+  const vorher = plan.tage[tag][art].text;
+  if (wartend) render(wartend);
+  if (!text) { el.textContent = vorher; return; }
+  if (text === vorher) return;
+  try { await aufrufen({ aktion: "mahlzeit", tag: Number(tag), art, text }); status(statusText("Gespeichert. Die Einkaufsliste passt die KI an, wenn du es oben als Wunsch schreibst.")); }
+  catch (err) { el.textContent = vorher; status(`<b class="bad">${esc(err.message)}</b>`); }
+});
+
+// Abhaken
+$("cats").addEventListener("change", async (e) => {
+  if (!e.target.dataset.i) return;
+  if (!online || !code) return; // ohne Freischaltung nur in diesem Browser
+  try { await aufrufen({ aktion: "abhaken", index: Number(e.target.dataset.i), gekauft: e.target.checked }); }
+  catch (err) { e.target.checked = !e.target.checked; status(`<b class="bad">${esc(err.message)}</b>`); }
+});
+
+const statusText = (extra = "") => (online ? '<b class="ok">● Live</b> – Änderungen erscheinen sofort bei euch beiden.' : '<b class="bad">● Nicht verbunden</b> – du siehst den Startplan.') + (extra ? " " + esc(extra) : "");
+
+// Start: Plan aus Supabase laden, sonst den Startplan aus plan.json
+const start = await fetch("./plan.json").then((r) => r.json());
+try {
+  const sb = window.supabase.createClient(KONFIG.url, KONFIG.schluessel);
+  const { data, error } = await sb.from("essenplan").select("daten").eq("id", "plan").maybeSingle();
+  if (error) throw error;
+  online = true;
+  render(data?.daten ?? start);
+  sb.channel("essenplan")
+    .on("postgres_changes", { event: "*", schema: "public", table: "essenplan" }, (p) => { if (p.new?.daten) render(p.new.daten); })
+    .subscribe((s) => { if (s === "CHANNEL_ERROR" || s === "TIMED_OUT") status('<b class="bad">● Live-Verbindung unterbrochen</b> – Seite neu laden.'); });
+  status(statusText());
+} catch (err) {
+  console.warn("Supabase nicht erreichbar:", err);
+  render(start);
+  status(statusText());
+}
+zeigeBereiche();
+</script>
+</body>
+</html>
